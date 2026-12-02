@@ -1,0 +1,6 @@
+{
+  "schema": "portal.request.v0",
+  "id": "call-001",
+  "boundary": "mcp-egress",
+  "facts": {"destination": "research", "classification": "public"}
+}

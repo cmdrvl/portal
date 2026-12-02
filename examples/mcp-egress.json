@@ -1,0 +1,9 @@
+{
+  "schema": "portal.policy.v0",
+  "boundary": "mcp-egress",
+  "rules": [
+    {"id": "approved-destination", "field": "destination", "op": "one-of", "values": ["research"]},
+    {"id": "public-data", "field": "classification", "op": "one-of", "values": ["public"]}
+  ],
+  "obligations": ["record-receipt"]
+}

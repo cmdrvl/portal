@@ -1,0 +1,91 @@
+{
+  "commands": [
+    {
+      "name": "compile"
+    },
+    {
+      "name": "from-calm"
+    },
+    {
+      "name": "check"
+    },
+    {
+      "name": "replay"
+    },
+    {
+      "name": "capabilities"
+    },
+    {
+      "name": "doctor"
+    },
+    {
+      "name": "robot-docs"
+    }
+  ],
+  "contract_version": "1.0.0",
+  "description": "Offline policy compilation, crossing evaluation and obligation replay",
+  "env_vars": [],
+  "exit_codes": {
+    "0": {
+      "domain": "positive",
+      "meaning": "Successful operation"
+    },
+    "1": {
+      "domain": "negative",
+      "meaning": "Blocked, incomplete, or missing executable"
+    },
+    "2": {
+      "domain": "error",
+      "meaning": "Malformed input or command"
+    }
+  },
+  "formats": [
+    "portal.policy.v0",
+    "portal.ir.v0",
+    "portal.request.v0",
+    "portal.decision.v0",
+    "portal.trace.v0",
+    "portal.replay.v0"
+  ],
+  "invocation": {
+    "binary": "portal",
+    "json_flag": "--json",
+    "output_mode": "json",
+    "usage": [
+      "portal {compile from-calm check replay} | capabilities --json | --version"
+    ]
+  },
+  "license": "MIT",
+  "name": "portal",
+  "pipeline": {
+    "downstream": [
+      "airlock",
+      "lock",
+      "pack"
+    ],
+    "upstream": []
+  },
+  "refusals": [
+    {
+      "code": "E_USAGE"
+    },
+    {
+      "code": "E_INVALID_INPUT"
+    },
+    {
+      "code": "E_IO"
+    },
+    {
+      "code": "E_JSON"
+    }
+  ],
+  "repository": "https://github.com/cmdrvl/portal",
+  "schema_version": "operator.v1",
+  "side_effects": {
+    "network": false,
+    "reads_files": true,
+    "writes_files": false,
+    "writes_witness": false
+  },
+  "tool_version": "0.1.0"
+}

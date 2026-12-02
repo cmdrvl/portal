@@ -1,0 +1,55 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  archive:
+    uses: ./.github/workflows/ci.yml
+  publish:
+    needs: archive
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify release tag
+        run: test "$GITHUB_REF_NAME" = "v$(awk '/^version:/ {print $2}' portal.cabal)"
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: portal-*
+          merge-multiple: true
+          path: dist
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign archive checksums
+        working-directory: dist
+        run: |
+          sha256sum -- *.tar.gz > SHA256SUMS
+          cosign sign-blob --yes --output-signature SHA256SUMS.sig --output-certificate SHA256SUMS.pem SHA256SUMS
+      - uses: anchore/sbom-action/download-syft@v0
+      - run: syft dir:. -o "spdx-json=dist/portal-${GITHUB_REF_NAME#v}.spdx.json"
+      - name: Render Homebrew formula
+        run: python3 packaging/formula.py "${GITHUB_REF_NAME#v}" dist > dist/portal.rb
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes --title "portal $GITHUB_REF_NAME"
+      - name: Update Homebrew tap
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::Published portal.rb as a release asset. Configure HOMEBREW_TAP_TOKEN to update the tap automatically."
+            exit 0
+          fi
+          gh auth setup-git
+          gh repo clone cmdrvl/homebrew-tap "$RUNNER_TEMP/tap"
+          cd "$RUNNER_TEMP/tap"
+          cp "$GITHUB_WORKSPACE/dist/portal.rb" Formula/portal.rb
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Formula/portal.rb
+          git diff --cached --quiet || git commit -m "portal $GITHUB_REF_NAME"
+          git push origin HEAD:main

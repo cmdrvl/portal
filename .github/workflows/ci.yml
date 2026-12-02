@@ -1,0 +1,49 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu}
+          - {runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
+          - {runner: macos-15, target: aarch64-apple-darwin}
+          - {runner: macos-15-intel, target: x86_64-apple-darwin}
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: haskell-actions/setup@v2
+        with:
+          ghc-version: '9.10.3'
+          cabal-version: '3.14.2.0'
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/state/cabal/store
+          key: portal-${{ matrix.target }}-9.10.3-${{ hashFiles('portal.cabal','cabal.project') }}
+      - run: cabal update
+      - run: cabal build all --ghc-options=-Werror
+      - run: bash test/cli.sh
+      - name: Archive tested executables
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          version=$(awk '/^version:/ {print $2}' portal.cabal)
+          mkdir -p dist/bin
+          for tool in portal portal-compiler portal-gate covenant; do
+            cp "$(cabal list-bin exe:$tool)" "dist/bin/$tool"
+            "dist/bin/$tool" --version
+          done
+          cp LICENSE README.md dist/bin/
+          tar -czf "dist/portal-$version-$TARGET.tar.gz" -C dist/bin .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portal-${{ matrix.target }}
+          path: dist/*.tar.gz
+          if-no-files-found: error

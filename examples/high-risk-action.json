@@ -1,0 +1,9 @@
+{
+  "schema": "portal.policy.v0",
+  "boundary": "high-risk-action",
+  "rules": [
+    {"id": "review", "field": "approval", "op": "one-of", "values": ["confirmed"]},
+    {"id": "scope", "field": "environment", "op": "one-of", "values": ["staging"]}
+  ],
+  "obligations": ["record-result"]
+}

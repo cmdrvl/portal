@@ -1,0 +1,11 @@
+policy_id: research-egress
+version: airlock.v0
+allowed_keys:
+  - key_path: symbol
+    description: Approved trading symbol
+    boundary_class: TELEMETRY
+forbidden_keys:
+  - account_id
+forbidden_patterns: []
+derived_text_paths: []
+claim_levels: [BOUNDARY_FAILED, RAW_DOCUMENT_ABSENT, STRICT_TELEMETRY_ONLY]
