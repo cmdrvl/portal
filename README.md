@@ -33,10 +33,16 @@ authenticates evidence.
 
 ## Install
 
+Homebrew on macOS or Linux:
+
+```sh
+brew install cmdrvl/tap/portal
+portal doctor --json
+```
+
 Download a native archive for macOS or Linux from [Releases](https://github.com/cmdrvl/portal/releases).
 Each versioned release includes the four executables, SHA256SUMS, a signature,
-a signing certificate, an SPDX SBOM, and a Homebrew formula. With a released
-formula in the CMD+RVL tap, install with `brew install cmdrvl/tap/portal`.
+a signing certificate, an SPDX SBOM, and a Homebrew formula.
 
 For a source build, install GHC and Cabal, then run from the checkout:
 

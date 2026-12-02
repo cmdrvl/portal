@@ -20,12 +20,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: haskell-actions/setup@v2
+        id: haskell
         with:
           ghc-version: '9.10.3'
           cabal-version: '3.14.2.0'
       - uses: actions/cache@v4
         with:
-          path: ~/.local/state/cabal/store
+          path: ${{ steps.haskell.outputs.cabal-store }}
           key: portal-${{ matrix.target }}-9.10.3-${{ hashFiles('portal.cabal','cabal.project') }}
       - run: cabal update
       - run: cabal build all --ghc-options=-Werror
