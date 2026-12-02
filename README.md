@@ -108,7 +108,8 @@ of this particular configuration. Native policies use the same compiler
 and evaluator.
 
 Run `bash examples/spine-demo.sh` with Portal, jq, curl, airlock, vacuum,
-hashbytes, lock and pack on PATH. It downloads the pinned public control,
+hashbytes, lock and pack on PATH. On first use of Airlock 0.4, run
+`airlock keygen` to create the manifest signing key. The demo downloads the pinned public control,
 gates a lookup, passes the cleared symbol to airlock, verifies the assembled
 request locally, replays the crossing, locks the files and verifies the sealed
 pack. The script prints the evidence directory. Anyone with the pack can
