@@ -47,7 +47,13 @@ jobs:
           gh auth setup-git
           gh repo clone cmdrvl/homebrew-tap "$RUNNER_TEMP/tap"
           cd "$RUNNER_TEMP/tap"
+          if [ ! -f Formula/portal.rb ]; then
+            echo "::notice::Register the first portal.rb release asset together with its README entry in the tap."
+            exit 0
+          fi
           cp "$GITHUB_WORKSPACE/dist/portal.rb" Formula/portal.rb
+          ruby bin/check-tap
+          ruby tests/check_tap_test.rb
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add Formula/portal.rb

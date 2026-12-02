@@ -22,7 +22,10 @@ for system, triple in (("macos", "apple-darwin"), ("linux", "unknown-linux-gnu")
         print(f'      sha256 "{digest}"')
     print("    end\n  end\n")
 print('''  def install
-    bin.install "portal", "portal-compiler", "portal-gate", "covenant"
+    bin.install "portal"
+    bin.install "portal-compiler"
+    bin.install "portal-gate"
+    bin.install "covenant"
   end
 
   test do
