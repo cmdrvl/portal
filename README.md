@@ -116,6 +116,11 @@ pack. The script prints the evidence directory. Anyone with the pack can
 repeat `pack verify`. No model account is needed.
 [Upstream control](https://github.com/finos/architecture-as-code/blob/d8f7c957842e2b3f782a5579810fb3f88f5801ed/conferences/qcon/scenario2/calm/controls/mcp-guardrail.config.json) · [Demo](examples/spine-demo.sh) · [Airlock](https://github.com/cmdrvl/airlock) · [Lock](https://github.com/cmdrvl/lock) · [Pack](https://github.com/cmdrvl/pack)
 
+## Part of the CMD+RVL Open-Source Suite
+
+- **Interactive demos & walkthrough:** Browse all 17 open-source CLI demos at **[cmdrvl.com/tools/](https://cmdrvl.com/tools/)**, or see `portal` + `covenant` + `veil` + `airlock` running end-to-end on real SEC 10-K filings in **[AI Needs More Structure](https://cmdrvl.com/blog/ai-needs-more-structure/)**.
+- **Pairing with hosted data & MCPs:** `portal` compiles boundary policies and replays obligations locally. When governing agent crossings between private workspaces and external public records, pair it with [**Evidence MCP**](https://cmdrvl.com/tools/evidence/) and the governed servers in the **[CMD+RVL MCP catalog](https://cmdrvl.com/mcp-servers/)** (see [Open AI Stack vs. Hosted Workspaces](https://cmdrvl.com/compare/)).
+
 ## Development
 
 ```sh
