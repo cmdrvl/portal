@@ -51,6 +51,26 @@ jq -e '.blocked == ["call-001"] and .pending == []' "$work/result"
 jq '.policy_id="wrong"' "$work/trace" > "$work/mismatch"
 expect_status 2 "$covenant" replay --ir "$work/ir" "$work/mismatch"
 
+jq '.boundary="other-egress" | .obligations=["review-other"]' examples/mcp-egress.json |
+  "$compiler" compile - > "$work/other"
+jq -n --slurpfile a "$work/ir" --slurpfile b "$work/other" \
+  '{($a[0].id):"ir",($b[0].id):"other"}' > "$work/policies"
+jq -n --slurpfile a "$work/ir" --slurpfile b "$work/other" --slurpfile req examples/request.json '{
+  schema:"portal.trace.v1", events:[
+    {type:"cross",policy_id:$a[0].id,request:$req[0]},
+    {type:"cross",policy_id:$b[0].id,request:($req[0]|.id="call-002"|.boundary="other-egress")},
+    {type:"resolve",crossing:"call-001",obligation:"record-receipt"},
+    {type:"resolve",crossing:"call-002",obligation:"review-other"}
+  ]}' > "$work/multi"
+"$covenant" replay --policies "$work/policies" "$work/multi" |
+  jq -e '.schema == "portal.replay.v1" and .complete and .crossings == 2'
+jq '.events[1].policy_id="unknown"' "$work/multi" > "$work/unknown"
+expect_status 2 "$covenant" replay --policies "$work/policies" "$work/unknown"
+jq -e '.schema == "portal.error.v0" and .error == "E_INVALID_INPUT"' "$work/result"
+jq 'with_entries(.value="ir")' "$work/policies" > "$work/substituted"
+expect_status 2 "$covenant" replay --policies "$work/substituted" "$work/multi"
+jq -e '.schema == "portal.error.v0" and .error == "E_INVALID_INPUT"' "$work/result"
+
 # An independently authored instance of the supported CALM configuration.
 "$compiler" from-calm - <<'JSON' | "$compiler" compile - > "$work/calm"
 {"$schema":"mcp-guardrail.requirement.json","control-id":"mcp-001","name":"Test","description":"Test symbols","enforcement-point":"test-component","denied-symbols":["XYZ"]}

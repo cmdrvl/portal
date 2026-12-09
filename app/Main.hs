@@ -10,6 +10,7 @@ import Data.Aeson.Decoding.Tokens
 import Data.Aeson.Types (Parser, parseEither)
 import Data.ByteString qualified as B
 import Data.ByteString.Lazy.Char8 qualified as L
+import Data.Map.Strict qualified as Map
 import Data.Maybe (isNothing)
 import Data.Set qualified as Set
 import Data.Text (Text)
@@ -20,6 +21,7 @@ import Portal
 import System.Directory (findExecutable)
 import System.Environment (getArgs, getProgName)
 import System.Exit (ExitCode (..), exitWith)
+import System.FilePath (takeDirectory, (</>))
 import System.IO (hPutStrLn, stderr)
 
 main :: IO ()
@@ -38,7 +40,7 @@ main = do
         exitInfo meaning domain = object ["meaning" .= String meaning, "domain" .= String domain]
     case filter (/= "--json") args of
         ["--version"] -> putStrLn (tool ++ " " ++ versionText)
-        ["--help"] -> putStrLn (unlines [usage, "compile POLICY | from-calm CONFIG | check --ir IR REQUEST | replay --ir IR TRACE", "Use - to read the document from stdin."])
+        ["--help"] -> putStrLn (unlines [usage, "compile POLICY | from-calm CONFIG | check --ir IR REQUEST | replay (--ir IR | --policies MAP) TRACE", "Use - to read the document from stdin."])
         [q]
             | q `elem` ["capabilities", "--describe"] ->
                 emit $
@@ -58,7 +60,7 @@ main = do
                                 , "1" .= exitInfo "Blocked, incomplete, or missing executable" "negative"
                                 , "2" .= exitInfo "Malformed input or command" "error"
                                 ]
-                        , "formats" .= (["portal.policy.v0", "portal.ir.v0", "portal.request.v0", "portal.decision.v0", "portal.trace.v0", "portal.replay.v0"] :: [Text])
+                        , "formats" .= (["portal.policy.v0", "portal.ir.v0", "portal.request.v0", "portal.decision.v0", "portal.trace.v0", "portal.replay.v0", "portal.trace.v1", "portal.replay.v1"] :: [Text])
                         , "refusals" .= [object ["code" .= String c] | c <- ["E_USAGE", "E_INVALID_INPUT", "E_IO", "E_JSON"]]
                         , "env_vars" .= ([] :: [Text])
                         , "side_effects" .= object ["reads_files" .= True, "writes_files" .= False, "network" .= False, "writes_witness" .= False]
@@ -81,6 +83,7 @@ main = do
             ("from-calm", [path]) -> unary fromCalm path
             ("check", ["--ir", ir, path]) -> binary check ir path
             ("replay", ["--ir", ir, path]) -> binary replay ir path
+            ("replay", ["--policies", mapPath, path]) | mapPath /= "-" -> multiReplay mapPath path
             _ -> refuse "usage" usage
         _ -> refuse "usage" usage
 
@@ -133,3 +136,16 @@ binary f ir path = do
     (ok, v) <- validate (f policy input)
     emit v
     unless ok (exitWith (ExitFailure 1))
+
+multiReplay :: FilePath -> FilePath -> IO ()
+multiReplay mapPath tracePath = do
+    paths <- document mapPath >>= validate . parseJSON :: IO (Map.Map Text FilePath)
+    policies <- traverse loadPolicy paths
+    trace <- document tracePath
+    (ok, result) <- validate (replayPolicies policies trace)
+    emit result
+    unless ok (exitWith (ExitFailure 1))
+  where
+    loadPolicy path
+        | null path || path == "-" = refuse "invalid-input" "Policy map values must be local file paths."
+        | otherwise = document (takeDirectory mapPath </> path)

@@ -1,12 +1,12 @@
 {-# LANGUAGE OverloadedStrings #-}
 
-module Portal (compile, check, replay, fromCalm) where
+module Portal (compile, check, replay, replayPolicies, fromCalm) where
 
 import Control.Monad (foldM, unless, when)
 import Crypto.Hash (Digest, SHA256, hashlazy)
 import Data.Aeson
 import Data.Aeson.KeyMap qualified as KM
-import Data.Aeson.Types (Parser)
+import Data.Aeson.Types (Pair, Parser)
 import Data.Char (isAlphaNum, isAscii)
 import Data.List (sort, sortOn)
 import Data.Map.Strict qualified as Map
@@ -149,26 +149,54 @@ replay ir trace = do
                 o .: "events"
             )
             trace
+    replayEvents "portal.replay.v0" ["policy_id" .= handle p] ["type", "request"] (const (pure p)) events
+
+replayPolicies :: Map.Map Text Value -> Value -> Parser (Bool, Value)
+replayPolicies pinned trace = do
+    policies <- Map.traverseWithKey verified pinned
+    events <-
+        withObject
+            "multi-policy trace"
+            ( \o -> do
+                only ["schema", "events"] o
+                schema "portal.trace.v1" o
+                o .: "events"
+            )
+            trace
+    replayEvents "portal.replay.v1" [] ["type", "request", "policy_id"] (lookupPolicy policies) events
+  where
+    verified digest ir = do
+        p <- readIR ir
+        unless (digest == handle p) (fail "supplied policy does not match its pinned digest")
+        pure p
+    lookupPolicy policies event = do
+        digest <- event .: "policy_id"
+        maybe (fail "trace policy digest was not supplied") pure (Map.lookup digest policies)
+
+replayEvents :: Text -> [Pair] -> [Key] -> (Object -> Parser Policy) -> [Value] -> Parser (Bool, Value)
+replayEvents version metadata crossFields policyFor events = do
     when (null events) (fail "empty trace")
-    (seen, pending, blocked) <- foldM (step p) (Set.empty, Set.empty, Set.empty) (events :: [Value])
+    (seen, pending, blocked) <- foldM step (Set.empty, Set.empty, Set.empty) events
     let complete = Set.null pending && Set.null blocked
     pure
         ( complete
         , object
-            [ "schema" .= String "portal.replay.v0"
-            , "policy_id" .= handle p
-            , "complete" .= complete
-            , "crossings" .= Set.size seen
-            , "blocked" .= Set.toAscList blocked
-            , "pending" .= [object ["crossing" .= cid, "obligation" .= duty] | (cid, duty) <- Set.toAscList pending]
-            ]
+            ( ["schema" .= version]
+                ++ metadata
+                ++ [ "complete" .= complete
+                   , "crossings" .= Set.size seen
+                   , "blocked" .= Set.toAscList blocked
+                   , "pending" .= [object ["crossing" .= cid, "obligation" .= duty] | (cid, duty) <- Set.toAscList pending]
+                   ]
+            )
         )
   where
-    step p (seen, pending, blocked) = withObject "trace event" $ \o -> do
+    step (seen, pending, blocked) = withObject "trace event" $ \o -> do
         kind <- o .: "type" :: Parser Text
         case kind of
             "cross" -> do
-                only ["type", "request"] o
+                only crossFields o
+                p <- policyFor o
                 c@(Crossing cid _ _) <- o .: "request" >>= crossing
                 when (Set.member cid seen) (fail "duplicate crossing")
                 let seen' = Set.insert cid seen

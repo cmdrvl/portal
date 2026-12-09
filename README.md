@@ -99,6 +99,14 @@ An early or duplicate resolution is an invalid trace. Replay checks the
 supplied record. Applications retain evidence that a reported resolution
 actually took place.
 
+`covenant replay --policies policy-map.json trace.json` replays
+`portal.trace.v1` across boundaries. Each `cross` event supplies its
+`policy_id` digest and original `request`. The policy map is a JSON object
+with each digest as a key and the path to its compiled IR as the value.
+Relative IR paths are resolved from the map's directory. Replay verifies every
+supplied policy against the map and refuses the whole trace if a crossing's
+digest is missing or the policy bytes fail verification.
+
 ## CALM and the evidence tools
 
 The optional `from-calm` adapter translates the FINOS workshop MCP trading-symbol
